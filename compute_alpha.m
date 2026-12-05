@@ -12,6 +12,7 @@
 %   fileIdx    - 1 x nFiles file numbers (column k <-> fileIdx(k).txt)
 %   fileNames  - 1 x nFiles cell array of file names
 %   alphaMean  - 1 x nFiles time-averaged alpha for each file
+%   alphaMax, alphaMin, alphaStd - 1 x nFiles max, min, std of alpha per file
 %   PureAirVoltage, PureWaterVoltage - the calibration values used
 
 clear; clc;
@@ -87,9 +88,13 @@ for k = 1:nFiles
 end
 
 alphaMean = mean(alpha, 1, 'omitnan');        % time-averaged alpha per file
+alphaMax  = max(alpha, [], 1, 'omitnan');     % maximum alpha per file
+alphaMin  = min(alpha, [], 1, 'omitnan');     % minimum alpha per file
+alphaStd  = std(alpha, 0, 1, 'omitnan');      % standard deviation per file (N-1)
 
 %% Save everything in a single .mat file
-save(outFile, 'alpha', 'time', 'fileIdx', 'fileNames', 'alphaMean', ...
+save(outFile, 'alpha', 'time', 'fileIdx', 'fileNames', ...
+              'alphaMean', 'alphaMax', 'alphaMin', 'alphaStd', ...
               'PureAirVoltage', 'PureWaterVoltage');
 fprintf('\nSaved %d x %d alpha matrix to %s\n', nSamples, nFiles, outFile);
 
