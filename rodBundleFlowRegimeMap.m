@@ -304,6 +304,10 @@ function crv = transitionCurves(in, p)
 
     % Cap turbulent -> churn, clipped at the annular boundary
     crv.CTC = clipCurve(jgC, jfv, log10(jgC) - log10(jgA));
+
+    % Unclipped curves, used by formatDataPoints.m to classify data points
+    crv.raw = struct('jgv', jgv, 'jfv', jfv, 'jfF', jfF, 'jfFD', jfFD, ...
+                     'jgX', jgX, 'jfB', jfB, 'jfCB', jfCB, 'jgC', jgC, 'jgA', jgA);
 end
 
 function xy = clipCurve(x, y, d)
@@ -351,7 +355,7 @@ end
 
 function plotMap(in, p, crv)
     figure('Color', 'w', 'Position', [100 100 560 560]);
-    ax = axes; hold(ax, 'on'); box(ax, 'on');
+    ax = axes('Tag', 'regimeMap'); hold(ax, 'on'); box(ax, 'on');
     set(ax, 'XScale', 'log', 'YScale', 'log', 'FontName', 'Times New Roman', ...
         'FontSize', 13, 'TickDir', 'in', 'XMinorTick', 'on', 'YMinorTick', 'on', ...
         'LineWidth', 1);
@@ -406,7 +410,7 @@ function h = plotUserData(ax, in, d)
     end
     h = plot(ax, jg, jf, d.marker, 'MarkerEdgeColor', d.color, ...
              'MarkerFaceColor', 'none', 'MarkerSize', d.size, 'LineWidth', 1, ...
-             'Clipping', 'off');
+             'Clipping', 'off', 'Tag', 'userData');
 end
 
 function regimeLabels(ax, in, crv)

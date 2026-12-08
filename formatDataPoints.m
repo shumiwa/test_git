@@ -1,0 +1,168 @@
+%% formatDataPoints.m
+% Restyle the data points on the flow regime map drawn by
+% rodBundleFlowRegimeMap.m.
+%
+% Usage:
+%   1) run rodBundleFlowRegimeMap      (draws the map, leaves in/crv/p in the workspace)
+%   2) edit the FORMAT OPTIONS below
+%   3) run formatDataPoints            (re-run as often as you like)
+%
+% Three ways to style the points (fmt.mode):
+%   'regime' : colour/marker by the flow regime the Liu-Hibiki model predicts
+%              at each point (B, F, CB, CT, C, A), in the style of the paper
+%   'jf'     : one series per nominal liquid velocity (jf rounded to fmt.jfStep)
+%   'group'  : your own grouping: fmt.groupID (one integer per point) and
+%              fmt.groups (one style per integer)
+%
+% Requires MATLAB R2016b or later.
+
+%% ========================= FORMAT OPTIONS =============================
+fmt.mode       = 'regime';   % 'regime' | 'jf' | 'group'
+fmt.markerSize = 6;          % default marker size [pt]
+fmt.lineWidth  = 1.0;        % marker edge width
+fmt.zeroToAxis = true;       % jg or jf = 0: draw on the axis limit (log axes)
+fmt.legendLocation = 'southeast';
+fmt.legendFontSize = 10;
+fmt.printTable = true;       % print each point with its predicted regime
+fmt.exportCSV  = '';         % e.g. 'data_with_regime.csv' to save; '' = no file
+fmt.exportFig  = '';         % e.g. 'regime_map.png' to save the figure; '' = no file
+
+% ---- 'regime' mode: style of each predicted regime ------------------------
+%        name   label                    marker  edge color         filled
+fmt.regimeStyle = { ...
+    'B',  'Bubbly (B)',               's', [0 0 0],          false; ...
+    'F',  'Finely dispersed (F)',     'p', [0.49 0.18 0.56], true;  ...
+    'CB', 'Cap bubbly (CB)',          'd', [0 0 1],          true;  ...
+    'CT', 'Cap turbulent (CT)',       '^', [0.47 0.67 0.19], false; ...
+    'C',  'Churn (C)',                '^', [0 0.5 0],        true;  ...
+    'A',  'Annular (A)',              'o', [1 0 0],          true};
+
+% ---- 'jf' mode -------------------------------------------------------------
+fmt.jfStep   = 0.1;          % jf values are grouped to the nearest multiple [m/s]
+fmt.jfMarker = 'o';
+fmt.jfColormap = @lines;     % e.g. @lines, @parula, @turbo
+
+% ---- 'group' mode ----------------------------------------------------------
+% One integer per data point (same order as in.userData.jg/jf). Example: the
+% first 48 points = run 1, the next 18 = run 2, the rest = run 3.
+fmt.groupID = [ones(48,1); 2*ones(18,1); 3*ones(78,1)];
+%            label     marker  edge color          filled
+fmt.groups = { ...
+    'Run 1',  'o', [0.85 0.33 0.10], false; ...
+    'Run 2',  's', [0 0.45 0.74],    true;  ...
+    'Run 3',  'd', [0.47 0.67 0.19], false};
+%% ======================================================================
+
+% ---- Checks -----------------------------------------------------------------
+if ~exist('in', 'var') || ~exist('crv', 'var') || ~isfield(crv, 'raw')
+    error('Run rodBundleFlowRegimeMap.m first (it creates in, p and crv).');
+end
+if ~isfield(in, 'userData') || isempty(in.userData)
+    error('No data: in.userData is empty in rodBundleFlowRegimeMap.m.');
+end
+ax = findobj(groot, 'Type', 'axes', 'Tag', 'regimeMap');
+if isempty(ax), error('Flow regime map figure not found; re-run the main script.'); end
+ax = ax(1); hold(ax, 'on');
+
+jgD = in.userData.jg(:);  jfD = in.userData.jf(:);
+assert(numel(jgD) == numel(jfD), 'jg and jf must have the same length.');
+nD  = numel(jgD);
+
+% ---- Predicted regime of every point -----------------------------------------
+regime = classifyRegime(jgD, jfD, crv.raw);
+
+% ---- Plot positions (zero velocities on the axis limit) ----------------------
+xP = jgD; yP = jfD;
+show = true(nD, 1);
+if fmt.zeroToAxis
+    xP(xP <= 0) = in.jgRange(1);  yP(yP <= 0) = in.jfRange(1);
+else
+    show = jgD > 0 & jfD > 0;
+end
+
+% ---- Remove the previous data markers and legend -----------------------------
+delete(findobj(ax, 'Tag', 'userData'));
+legend(ax, 'off');
+
+% ---- Draw ---------------------------------------------------------------------
+h = gobjects(0); names = {};
+switch lower(fmt.mode)
+    case 'regime'
+        for k = 1:size(fmt.regimeStyle, 1)
+            s = show & strcmp(regime, fmt.regimeStyle{k,1});
+            if ~any(s), continue; end
+            h(end+1) = drawSet(ax, xP(s), yP(s), fmt.regimeStyle(k,3:5), fmt); %#ok<SAGROW>
+            names{end+1} = sprintf('%s (%d)', fmt.regimeStyle{k,2}, nnz(s));  %#ok<SAGROW>
+        end
+    case 'jf'
+        lev  = round(jfD/fmt.jfStep)*fmt.jfStep;
+        uLev = unique(lev);
+        cmap = fmt.jfColormap(numel(uLev));
+        for k = 1:numel(uLev)
+            s = show & lev == uLev(k);
+            h(end+1) = drawSet(ax, xP(s), yP(s), {fmt.jfMarker, cmap(k,:), false}, fmt); %#ok<SAGROW>
+            names{end+1} = sprintf('j_f \\approx %.2g m/s (%d)', uLev(k), nnz(s));      %#ok<SAGROW>
+        end
+    case 'group'
+        g = fmt.groupID(:);
+        assert(numel(g) == nD, 'fmt.groupID needs one entry per data point (%d).', nD);
+        for k = 1:size(fmt.groups, 1)
+            s = show & g == k;
+            if ~any(s), continue; end
+            h(end+1) = drawSet(ax, xP(s), yP(s), fmt.groups(k,2:4), fmt); %#ok<SAGROW>
+            names{end+1} = sprintf('%s (%d)', fmt.groups{k,1}, nnz(s));   %#ok<SAGROW>
+        end
+    otherwise
+        error('fmt.mode must be ''regime'', ''jf'' or ''group''.');
+end
+legend(h, names, 'Location', fmt.legendLocation, 'FontName', 'Times New Roman', ...
+       'FontSize', fmt.legendFontSize, 'Interpreter', 'tex');
+
+% ---- Report and export --------------------------------------------------------
+fprintf('\n--- Predicted regime of the %d data points\n', nD);
+[uR, ~, iR] = unique(regime);
+for k = 1:numel(uR), fprintf('    %-3s : %d\n', uR{k}, nnz(iR == k)); end
+T = table((1:nD)', jgD, jfD, regime, 'VariableNames', {'Point', 'jg_m_s', 'jf_m_s', 'Regime'});
+if fmt.printTable, disp(T); end
+if ~isempty(fmt.exportCSV), writetable(T, fmt.exportCSV); fprintf('Saved %s\n', fmt.exportCSV); end
+if ~isempty(fmt.exportFig)
+    exportgraphics(ancestor(ax, 'figure'), fmt.exportFig, 'Resolution', 300);
+    fprintf('Saved %s\n', fmt.exportFig);
+end
+
+
+%% ======================================================================
+%                              LOCAL FUNCTIONS
+%  ======================================================================
+function h = drawSet(ax, x, y, sty, fmt)
+% sty = {marker, color, filled}
+    face = 'none'; if sty{3}, face = sty{2}; end
+    h = plot(ax, x, y, sty{1}, 'MarkerEdgeColor', sty{2}, 'MarkerFaceColor', face, ...
+             'MarkerSize', fmt.markerSize, 'LineWidth', fmt.lineWidth, ...
+             'LineStyle', 'none', 'Clipping', 'off', 'Tag', 'userData');
+end
+
+function reg = classifyRegime(jg, jf, r)
+% Regime predicted by the Liu-Hibiki boundaries for each (jg, jf) point.
+    lin  = @(xv, yv, x) interp1(log10(xv), yv, log10(x), 'linear', 'extrap');
+    jfc  = min(max(jf, r.jfv(1)), r.jfv(end));      % keep inside computed range
+    jgc  = min(max(jg, r.jgv(1)), r.jgv(end));
+    jgA  = 10.^lin(r.jfv, log10(r.jgA), jfc);
+    okC  = isfinite(r.jgC);
+    jgC  = 10.^lin(r.jfv(okC), log10(r.jgC(okC)), jfc);
+    okF  = isfinite(r.jfF) & r.jgv <= r.jgX;
+    jfF  = 10.^lin(r.jgv(okF), log10(r.jfF(okF)), min(jgc, r.jgX));
+    jfFD = lin(r.jgv, r.jfFD, jgc);
+    jfCB = lin(r.jgv, r.jfCB, jgc);
+    jfB  = lin(r.jgv, r.jfB,  jgc);
+
+    reg = repmat({'B'}, numel(jg), 1);
+    isA  = jg >= jgA;
+    isC  = ~isA & jg >= jgC;
+    isF  = ~isA & ~isC & ((jg <= r.jgX & jf >= jfF) | (jg > r.jgX & jf >= jfFD));
+    rest = ~isA & ~isC & ~isF;
+    isCT = rest & jf <= jfCB;
+    isCB = rest & ~isCT & jf <= jfB;
+    reg(isCB) = {'CB'}; reg(isCT) = {'CT'}; reg(isF) = {'F'};
+    reg(isC)  = {'C'};  reg(isA)  = {'A'};
+end
