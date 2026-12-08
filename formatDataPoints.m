@@ -3,9 +3,11 @@
 % rodBundleFlowRegimeMap.m.
 %
 % Usage:
-%   1) run rodBundleFlowRegimeMap      (draws the map, leaves in/crv/p in the workspace)
+%   1) run rodBundleFlowRegimeMap      (draws the map, leaves in/crv/p in the workspace;
+%                                       run automatically if not done yet)
 %   2) edit the FORMAT OPTIONS below
 %   3) run formatDataPoints            (re-run as often as you like)
+%   Both files must be the same (latest) version and in the same folder.
 %
 % Three ways to style the points (fmt.mode):
 %   'regime' : colour/marker by the flow regime the Liu-Hibiki model predicts
@@ -15,6 +17,14 @@
 %              fmt.groups (one style per integer)
 %
 % Requires MATLAB R2016b or later.
+
+% Draw the map first if it is not in the workspace (the main script runs
+% 'clear', so this must come before the options below).
+if ~exist('in', 'var') || ~exist('crv', 'var') || ...
+        isempty(findobj(groot, 'Type', 'axes', 'Tag', 'regimeMap'))
+    fprintf('Map not found in the workspace: running rodBundleFlowRegimeMap.m ...\n');
+    rodBundleFlowRegimeMap;
+end
 
 %% ========================= FORMAT OPTIONS =============================
 fmt.mode       = 'regime';   % 'regime' | 'jf' | 'group'
@@ -54,8 +64,13 @@ fmt.groups = { ...
 %% ======================================================================
 
 % ---- Checks -----------------------------------------------------------------
-if ~exist('in', 'var') || ~exist('crv', 'var') || ~isfield(crv, 'raw')
-    error('Run rodBundleFlowRegimeMap.m first (it creates in, p and crv).');
+if ~exist('in', 'var') || ~exist('crv', 'var')
+    error(['Variables in/crv were not created. Check that rodBundleFlowRegimeMap.m ' ...
+           'ran to the end without errors (use Run or F5, not Run Section).']);
+end
+if ~isfield(crv, 'raw')
+    error(['crv.raw is missing: your rodBundleFlowRegimeMap.m is an older version. ' ...
+           'Replace it with the latest version (it stores crv.raw in transitionCurves).']);
 end
 if ~isfield(in, 'userData') || isempty(in.userData)
     error('No data: in.userData is empty in rodBundleFlowRegimeMap.m.');
