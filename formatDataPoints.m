@@ -9,6 +9,7 @@
 %   3) run formatDataPoints            (re-run as often as you like)
 %   Both files must be the same (latest) version and in the same folder.
 %
+% Works with any number of datasets in in.userData (struct array).
 % Three ways to style the points (fmt.mode):
 %   'regime' : colour/marker by the flow regime the Liu-Hibiki model predicts
 %              at each point (B, F, CB, CT, C, A), in the style of the paper
@@ -52,15 +53,21 @@ fmt.jfStep   = 0.1;          % jf values are grouped to the nearest multiple [m/
 fmt.jfMarker = 'o';
 fmt.jfColormap = @lines;     % e.g. @lines, @parula, @turbo
 
+% ---- 'regime' mode with several datasets -----------------------------------
+% true : colour = predicted regime, marker = dataset (in.userData(k).marker)
+% false: all datasets pooled, marker and colour from fmt.regimeStyle
+fmt.regimeByDataset = true;
+
 % ---- 'group' mode ----------------------------------------------------------
-% One integer per data point (same order as in.userData.jg/jf). Example: the
-% first 48 points = run 1, the next 18 = run 2, the rest = run 3.
-fmt.groupID = [ones(48,1); 2*ones(18,1); 3*ones(78,1)];
+% fmt.groupID = [] : one group per dataset, styled as in.userData (default).
+% Otherwise one integer per data point, in the order of all datasets stacked
+% (in.userData(1) points first, then in.userData(2), ...), styled by fmt.groups.
+fmt.groupID = [];
 %            label     marker  edge color          filled
 fmt.groups = { ...
-    'Run 1',  'o', [0.85 0.33 0.10], false; ...
-    'Run 2',  's', [0 0.45 0.74],    true;  ...
-    'Run 3',  'd', [0.47 0.67 0.19], false};
+    'Group 1', 'o', [0.85 0.33 0.10], false; ...
+    'Group 2', 's', [0 0.45 0.74],    true;  ...
+    'Group 3', 'd', [0.47 0.67 0.19], false};
 %% ======================================================================
 
 % ---- Checks -----------------------------------------------------------------
@@ -79,9 +86,18 @@ ax = findobj(groot, 'Type', 'axes', 'Tag', 'regimeMap');
 if isempty(ax), error('Flow regime map figure not found; re-run the main script.'); end
 ax = ax(1); hold(ax, 'on');
 
-jgD = in.userData.jg(:);  jfD = in.userData.jf(:);
-assert(numel(jgD) == numel(jfD), 'jg and jf must have the same length.');
-nD  = numel(jgD);
+% Stack all datasets; dsID = dataset number of each point
+ds   = in.userData(:);
+nDs  = numel(ds);
+jgD  = []; jfD = []; dsID = [];
+for k = 1:nDs
+    assert(numel(ds(k).jg) == numel(ds(k).jf), ...
+           'Dataset %d: jg and jf must have the same length.', k);
+    jgD  = [jgD;  ds(k).jg(:)];                    %#ok<AGROW>
+    jfD  = [jfD;  ds(k).jf(:)];                    %#ok<AGROW>
+    dsID = [dsID; k*ones(numel(ds(k).jg), 1)];     %#ok<AGROW>
+end
+nD = numel(jgD);
 
 % ---- Predicted regime of every point -----------------------------------------
 regime = classifyRegime(jgD, jfD, crv.raw);
@@ -103,11 +119,21 @@ legend(ax, 'off');
 h = gobjects(0); names = {};
 switch lower(fmt.mode)
     case 'regime'
-        for k = 1:size(fmt.regimeStyle, 1)
-            s = show & strcmp(regime, fmt.regimeStyle{k,1});
-            if ~any(s), continue; end
-            h(end+1) = drawSet(ax, xP(s), yP(s), fmt.regimeStyle(k,3:5), fmt); %#ok<SAGROW>
-            names{end+1} = sprintf('%s (%d)', fmt.regimeStyle{k,2}, nnz(s));  %#ok<SAGROW>
+        split = fmt.regimeByDataset && nDs > 1;
+        for d = 1:(split*nDs + ~split)
+            for k = 1:size(fmt.regimeStyle, 1)
+                s = show & strcmp(regime, fmt.regimeStyle{k,1});
+                if split, s = s & dsID == d; end
+                if ~any(s), continue; end
+                sty = fmt.regimeStyle(k,3:5);
+                lbl = fmt.regimeStyle{k,2};
+                if split
+                    sty{1} = ds(d).marker;
+                    lbl = sprintf('%s, %s', lbl, ds(d).name);
+                end
+                h(end+1) = drawSet(ax, xP(s), yP(s), sty, fmt);     %#ok<SAGROW>
+                names{end+1} = sprintf('%s (%d)', lbl, nnz(s));     %#ok<SAGROW>
+            end
         end
     case 'jf'
         lev  = round(jfD/fmt.jfStep)*fmt.jfStep;
@@ -119,7 +145,12 @@ switch lower(fmt.mode)
             names{end+1} = sprintf('j_f \\approx %.2g m/s (%d)', uLev(k), nnz(s));      %#ok<SAGROW>
         end
     case 'group'
-        g = fmt.groupID(:);
+        if isempty(fmt.groupID)
+            g = dsID;
+            fmt.groups = [{ds.name}', {ds.marker}', {ds.color}', num2cell(false(nDs, 1))];
+        else
+            g = fmt.groupID(:);
+        end
         assert(numel(g) == nD, 'fmt.groupID needs one entry per data point (%d).', nD);
         for k = 1:size(fmt.groups, 1)
             s = show & g == k;
@@ -136,8 +167,16 @@ legend(h, names, 'Location', fmt.legendLocation, 'FontName', 'Times New Roman', 
 % ---- Report and export --------------------------------------------------------
 fprintf('\n--- Predicted regime of the %d data points\n', nD);
 [uR, ~, iR] = unique(regime);
-for k = 1:numel(uR), fprintf('    %-3s : %d\n', uR{k}, nnz(iR == k)); end
-T = table((1:nD)', jgD, jfD, regime, 'VariableNames', {'Point', 'jg_m_s', 'jf_m_s', 'Regime'});
+for d = 1:nDs
+    fprintf('    %s\n', ds(d).name);
+    for k = 1:numel(uR)
+        n = nnz(iR == k & dsID == d);
+        if n > 0, fprintf('        %-3s : %d\n', uR{k}, n); end
+    end
+end
+dsName = {ds.name}';
+T = table((1:nD)', dsName(dsID), jgD, jfD, regime, ...
+          'VariableNames', {'Point', 'Dataset', 'jg_m_s', 'jf_m_s', 'Regime'});
 if fmt.printTable, disp(T); end
 if ~isempty(fmt.exportCSV), writetable(T, fmt.exportCSV); fprintf('Saved %s\n', fmt.exportCSV); end
 if ~isempty(fmt.exportFig)

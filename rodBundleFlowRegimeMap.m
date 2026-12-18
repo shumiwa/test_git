@@ -63,8 +63,12 @@ in.legendText = {'Liu-Hibiki''s model', ...
 %   jg [m/s], jf [m/s], regime code (1 = Bubbly, 2 = Slug/cap bubbly,
 %   3 = Churn, 4 = Annular). Leave empty to skip.
 in.dataFile = '';
-% ---- User dataset plotted with the transition lines -----------------------
-% Set in.userData = [] to hide. Points with jf <= 0 (or jg <= 0) cannot be shown
+% ---- User datasets plotted with the transition lines ----------------------
+% in.userData is a struct array, one element per dataset (name, marker, color,
+% size, zeroToAxis, jg, jf). Set in.userData = [] to hide all data, or delete
+% one element, e.g. in.userData(1) = [];
+% ---- Dataset 1 ---------------------------------------------------------------
+% Points with jf <= 0 (or jg <= 0) cannot be shown
 % on a log axis; with zeroToAxis = true they are drawn on the lower axis limit.
 in.userData.name   = 'Measured data';
 in.userData.marker = 'o';          % marker symbol
@@ -109,6 +113,155 @@ in.userData.jg = [ ...
     0.100776  0.100282  0.100776  0.051376  0.050882  0.050388  0.050635  0.051376 ...
     0.050635  0.30628   0.31122   0.31122   0.202293  0.203281  0.202293  0.152646 ...
     0.153634  0.152152  0.100035  0.100529  0.100529  0.051129  0.050635  0.050388 ];
+
+% ---- Dataset 2: rod-bundle test log, 8-11 Dec 2026 ----------------------------
+% Source: Rod_Bundle_Test_Log_Dec2026.xlsx, 'Test log' tab. One point per
+% five-test group (each Test No. range = 5 repeats of one condition): 129 groups.
+% jg = 0.00247*Qg and jf = 0.00247*Qf (Q in L/min), the sheet's own conversion.
+% '(recomputed)': rows 47-49 had no jf/jg in the sheet, and rows 68-75 and
+% 78-90 had hard-coded jf/jg that do not match their Qf/Qg; all values below
+% come from Qf and Qg, which reproduce the 'Test matrix' tab exactly.
+% On 10 Dec the 400 L/min runs fell to ~390 L/min in the last 20 s of each
+% 100 s test (jg about 0.5% lower on average); the set value is used here.
+%      jg [m/s] jf [m/s]    date    tests           Qg [L/min]  Qf [L/min]  sheet row
+dec2026 = [
+    0.8991  0.1013   %  8 Dec  tests 1-5      Qg   364  Qf    41  [row 2]
+    0.8003  0.1003   %  8 Dec  tests 6-10     Qg   324  Qf  40.6  [row 3]
+    0.6496  0.0990   %  8 Dec  tests 11-15    Qg   263  Qf  40.1  [row 4]
+    0.8991  0.0995   %  8 Dec  tests 16-20    Qg   364  Qf  40.3  [row 5]
+    0.8003  0.1000   %  8 Dec  tests 21-25    Qg   324  Qf  40.5  [row 6]
+    0.6496  0.0995   %  8 Dec  tests 26-30    Qg   263  Qf  40.3  [row 7]
+    0.8991  0.0995   %  8 Dec  tests 31-35    Qg   364  Qf  40.3  [row 8]
+    0.8003  0.1000   %  8 Dec  tests 36-40    Qg   324  Qf  40.5  [row 9]
+    0.6496  0.0993   %  8 Dec  tests 41-45    Qg   263  Qf  40.2  [row 10]
+    0.8991  0.2003   %  8 Dec  tests 46-50    Qg   364  Qf  81.1  [row 11]
+    0.8003  0.1993   %  8 Dec  tests 51-55    Qg   324  Qf  80.7  [row 12]
+    0.6496  0.2003   %  8 Dec  tests 56-60    Qg   263  Qf  81.1  [row 13]
+    0.8991  0.2003   %  8 Dec  tests 61-65    Qg   364  Qf  81.1  [row 14]
+    0.8003  0.1996   %  8 Dec  tests 66-70    Qg   324  Qf  80.8  [row 15]
+    0.6496  0.2001   %  8 Dec  tests 71-75    Qg   263  Qf    81  [row 16]
+    0.8991  0.1996   %  8 Dec  tests 76-80    Qg   364  Qf  80.8  [row 17]
+    0.8003  0.1993   %  8 Dec  tests 81-85    Qg   324  Qf  80.7  [row 18]
+    0.6496  0.2006   %  8 Dec  tests 86-90    Qg   263  Qf  81.2  [row 19]
+    0.8991  0.2989   %  8 Dec  tests 91-95    Qg   364  Qf   121  [row 20]
+    0.8003  0.2991   %  8 Dec  tests 96-100   Qg   324  Qf 121.1  [row 21]
+    0.6496  0.3001   %  8 Dec  tests 101-105  Qg   263  Qf 121.5  [row 22]
+    0.8991  0.3006   %  8 Dec  tests 106-110  Qg   364  Qf 121.7  [row 23]
+    0.8003  0.3004   %  8 Dec  tests 111-115  Qg   324  Qf 121.6  [row 24]
+    0.6496  0.3006   %  8 Dec  tests 116-120  Qg   263  Qf 121.7  [row 25]
+    0.8991  0.3006   %  8 Dec  tests 121-125  Qg   364  Qf 121.7  [row 26]
+    0.8003  0.2996   %  8 Dec  tests 126-130  Qg   324  Qf 121.3  [row 27]
+    0.6496  0.2996   %  8 Dec  tests 131-135  Qg   263  Qf 121.3  [row 28]
+    0.8991  0.3977   %  8 Dec  tests 136-140  Qg   364  Qf   161  [row 29]
+    0.8003  0.3999   %  8 Dec  tests 141-145  Qg   324  Qf 161.9  [row 30]
+    0.6496  0.4004   %  8 Dec  tests 146-150  Qg   263  Qf 162.1  [row 31]
+    0.8991  0.3992   %  9 Dec  tests 1-5      Qg   364  Qf 161.6  [row 34]
+    0.8003  0.4001   %  9 Dec  tests 6-10     Qg   324  Qf   162  [row 35]
+    0.6496  0.3996   %  9 Dec  tests 11-15    Qg   263  Qf 161.8  [row 36]
+    0.8991  0.4004   %  9 Dec  tests 16-20    Qg   364  Qf 162.1  [row 37]
+    0.8003  0.3996   %  9 Dec  tests 21-25    Qg   324  Qf 161.8  [row 38]
+    0.6496  0.4024   %  9 Dec  tests 26-30    Qg   263  Qf 162.9  [row 39]
+    0.8991  0.4011   %  9 Dec  tests 31-35    Qg   364  Qf 162.4  [row 40]
+    0.8003  0.4004   %  9 Dec  tests 36-40    Qg   324  Qf 162.1  [row 41]
+    0.6496  0.4006   %  9 Dec  tests 41-45    Qg   263  Qf 162.2  [row 42]
+    0.8991  0.4001   %  9 Dec  tests 46-50    Qg   364  Qf   162  [row 43]
+    0.8003  0.4004   %  9 Dec  tests 51-55    Qg   324  Qf 162.1  [row 44]
+    0.6496  0.4001   %  9 Dec  tests 56-60    Qg   263  Qf   162  [row 45]
+    0.8991  0.4011   %  9 Dec  tests 61-65    Qg   364  Qf 162.4  [row 46]
+    0.8003  0.3994   %  9 Dec  tests 66-70    Qg   324  Qf 161.7  [row 47]  (recomputed)
+    0.6496  0.3996   %  9 Dec  tests 71-75    Qg   263  Qf 161.8  [row 48]  (recomputed)
+    0.8991  0.3013   %  9 Dec  tests 76-80    Qg   364  Qf   122  [row 49]  (recomputed)
+    0.8003  0.3016   %  9 Dec  tests 81-85    Qg   324  Qf 122.1  [row 50]
+    0.6496  0.3018   %  9 Dec  tests 86-90    Qg   263  Qf 122.2  [row 51]
+    0.8991  0.3006   %  9 Dec  tests 91-95    Qg   364  Qf 121.7  [row 52]
+    0.8003  0.3004   %  9 Dec  tests 96-100   Qg   324  Qf 121.6  [row 53]
+    0.6496  0.3001   %  9 Dec  tests 101-105  Qg   263  Qf 121.5  [row 54]
+    0.8991  0.3001   %  9 Dec  tests 106-110  Qg   364  Qf 121.5  [row 55]
+    0.8003  0.3004   %  9 Dec  tests 111-115  Qg   324  Qf 121.6  [row 56]
+    0.6496  0.3001   %  9 Dec  tests 116-120  Qg   263  Qf 121.5  [row 57]
+    0.8991  0.2008   %  9 Dec  tests 121-125  Qg   364  Qf  81.3  [row 58]
+    0.8003  0.2006   %  9 Dec  tests 126-130  Qg   324  Qf  81.2  [row 59]
+    0.6496  0.2006   %  9 Dec  tests 131-135  Qg   263  Qf  81.2  [row 60]
+    0.8991  0.2001   %  9 Dec  tests 136-140  Qg   364  Qf    81  [row 61]
+    0.8003  0.2011   %  9 Dec  tests 141-145  Qg   324  Qf  81.4  [row 62]
+    0.6496  0.1991   %  9 Dec  tests 146-150  Qg   263  Qf  80.6  [row 63]
+    0.8991  0.1998   %  9 Dec  tests 151-155  Qg   364  Qf  80.9  [row 64]
+    0.8003  0.2006   %  9 Dec  tests 156-160  Qg   324  Qf  81.2  [row 65]
+    0.6496  0.2003   %  9 Dec  tests 161-165  Qg   263  Qf  81.1  [row 66]
+    0.8991  0.0998   %  9 Dec  tests 166-170  Qg   364  Qf  40.4  [row 67]
+    0.8003  0.0995   %  9 Dec  tests 171-175  Qg   324  Qf  40.3  [row 68]  (recomputed)
+    0.6496  0.0998   %  9 Dec  tests 176-180  Qg   263  Qf  40.4  [row 69]  (recomputed)
+    0.8991  0.0998   %  9 Dec  tests 181-185  Qg   364  Qf  40.4  [row 70]  (recomputed)
+    0.8003  0.0998   %  9 Dec  tests 186-190  Qg   324  Qf  40.4  [row 71]  (recomputed)
+    0.6496  0.0995   %  9 Dec  tests 191-195  Qg   263  Qf  40.3  [row 72]  (recomputed)
+    0.8991  0.1000   %  9 Dec  tests 196-200  Qg   364  Qf  40.5  [row 73]  (recomputed)
+    0.8003  0.0998   %  9 Dec  tests 201-205  Qg   324  Qf  40.4  [row 74]  (recomputed)
+    0.6496  0.0993   %  9 Dec  tests 206-210  Qg   263  Qf  40.2  [row 75]  (recomputed)
+    0.9880  0.0993   % 10 Dec  tests 1-5      Qg   400  Qf  40.2  [row 78]  (recomputed)
+    0.8003  0.1003   % 10 Dec  tests 6-10     Qg   324  Qf  40.6  [row 79]  (recomputed)
+    0.4989  0.0990   % 10 Dec  tests 11-15    Qg   202  Qf  40.1  [row 80]  (recomputed)
+    0.2023  0.1003   % 10 Dec  tests 16-20    Qg  81.9  Qf  40.6  [row 81]  (recomputed)
+    0.0501  0.1000   % 10 Dec  tests 21-25    Qg  20.3  Qf  40.5  [row 82]  (recomputed)
+    0.9880  0.0993   % 10 Dec  tests 26-30    Qg   400  Qf  40.2  [row 83]  (recomputed)
+    0.8003  0.1000   % 10 Dec  tests 31-35    Qg   324  Qf  40.5  [row 84]  (recomputed)
+    0.4989  0.0998   % 10 Dec  tests 36-40    Qg   202  Qf  40.4  [row 85]  (recomputed)
+    0.2023  0.1015   % 10 Dec  tests 41-45    Qg  81.9  Qf  41.1  [row 86]  (recomputed)
+    0.0501  0.0995   % 10 Dec  tests 46-50    Qg  20.3  Qf  40.3  [row 87]  (recomputed)
+    0.9880  0.1988   % 10 Dec  tests 51-55    Qg   400  Qf  80.5  [row 88]  (recomputed)
+    0.8003  0.2006   % 10 Dec  tests 56-60    Qg   324  Qf  81.2  [row 89]  (recomputed)
+    0.4989  0.2006   % 10 Dec  tests 61-65    Qg   202  Qf  81.2  [row 90]  (recomputed)
+    0.2023  0.2001   % 10 Dec  tests 66-70    Qg  81.9  Qf    81  [row 91]
+    0.0501  0.2003   % 10 Dec  tests 71-75    Qg  20.3  Qf  81.1  [row 92]
+    0.9880  0.1983   % 10 Dec  tests 76-80    Qg   400  Qf  80.3  [row 93]
+    0.8003  0.2006   % 10 Dec  tests 81-85    Qg   324  Qf  81.2  [row 94]
+    0.4989  0.2006   % 10 Dec  tests 86-90    Qg   202  Qf  81.2  [row 95]
+    0.2023  0.2006   % 10 Dec  tests 91-95    Qg  81.9  Qf  81.2  [row 96]
+    0.0501  0.1996   % 10 Dec  tests 96-100   Qg  20.3  Qf  80.8  [row 97]
+    0.9880  0.2989   % 10 Dec  tests 101-105  Qg   400  Qf   121  [row 98]
+    0.8003  0.3006   % 10 Dec  tests 106-110  Qg   324  Qf 121.7  [row 99]
+    0.4989  0.3008   % 10 Dec  tests 111-115  Qg   202  Qf 121.8  [row 100]
+    0.2023  0.3006   % 10 Dec  tests 116-120  Qg  81.9  Qf 121.7  [row 101]
+    0.0501  0.2999   % 10 Dec  tests 121-125  Qg  20.3  Qf 121.4  [row 102]
+    0.9880  0.3004   % 10 Dec  tests 126-130  Qg   400  Qf 121.6  [row 103]
+    0.8003  0.3001   % 10 Dec  tests 131-135  Qg   324  Qf 121.5  [row 104]
+    0.4989  0.3011   % 10 Dec  tests 136-140  Qg   202  Qf 121.9  [row 105]
+    0.2023  0.3001   % 10 Dec  tests 141-145  Qg  81.9  Qf 121.5  [row 106]
+    0.0501  0.2999   % 10 Dec  tests 146-150  Qg  20.3  Qf 121.4  [row 107]
+    0.9880  0.4001   % 10 Dec  tests 151-155  Qg   400  Qf   162  [row 108]
+    0.8003  0.4006   % 10 Dec  tests 156-160  Qg   324  Qf 162.2  [row 109]
+    0.4989  0.4009   % 10 Dec  tests 161-165  Qg   202  Qf 162.3  [row 110]
+    0.2023  0.4004   % 10 Dec  tests 166-170  Qg  81.9  Qf 162.1  [row 111]
+    0.0501  0.3996   % 10 Dec  tests 171-175  Qg  20.3  Qf 161.8  [row 112]
+    0.9880  0.4006   % 10 Dec  tests 176-180  Qg   400  Qf 162.2  [row 113]
+    0.8003  0.4011   % 10 Dec  tests 181-185  Qg   324  Qf 162.4  [row 114]
+    0.4989  0.3996   % 10 Dec  tests 186-190  Qg   202  Qf 161.8  [row 115]
+    0.2023  0.3999   % 10 Dec  tests 191-195  Qg  81.9  Qf 161.9  [row 116]
+    0.0501  0.4004   % 10 Dec  tests 196-200  Qg  20.3  Qf 162.1  [row 117]
+    0.9880  0.3996   % 11 Dec  tests 1-5      Qg   400  Qf 161.8  [row 120]
+    0.9880  0.3996   % 11 Dec  tests 6-10     Qg   400  Qf 161.8  [row 121]
+    0.9880  0.3001   % 11 Dec  tests 11-15    Qg   400  Qf 121.5  [row 122]
+    0.9880  0.3001   % 11 Dec  tests 16-20    Qg   400  Qf 121.5  [row 123]
+    0.9880  0.2003   % 11 Dec  tests 21-25    Qg   400  Qf  81.1  [row 124]
+    0.9880  0.2006   % 11 Dec  tests 26-30    Qg   400  Qf  81.2  [row 125]
+    0.9880  0.1000   % 11 Dec  tests 31-35    Qg   400  Qf  40.5  [row 126]
+    0.9880  0.1000   % 11 Dec  tests 36-40    Qg   400  Qf  40.5  [row 127]
+    0.9880  0.0995   % 11 Dec  tests 41-45    Qg   400  Qf  40.3  [row 128]
+    0.9880  0.0995   % 11 Dec  tests 46-50    Qg   400  Qf  40.3  [row 129]
+    0.9880  0.2006   % 11 Dec  tests 51-55    Qg   400  Qf  81.2  [row 130]
+    0.9880  0.2018   % 11 Dec  tests 56-60    Qg   400  Qf  81.7  [row 131]
+    0.9880  0.2989   % 11 Dec  tests 61-65    Qg   400  Qf   121  [row 132]
+    0.9880  0.3008   % 11 Dec  tests 66-70    Qg   400  Qf 121.8  [row 133]
+    0.9880  0.4011   % 11 Dec  tests 71-75    Qg   400  Qf 162.4  [row 134]
+    0.9880  0.4001   % 11 Dec  tests 76-80    Qg   400  Qf   162  [row 135]
+    0.9880  0.3004   % 11 Dec  tests 81-85    Qg   400  Qf 121.6  [row 136]
+    ];
+in.userData(2).name   = 'Test log, 8-11 Dec 2026';
+in.userData(2).marker = 's';
+in.userData(2).color  = [0 0.45 0.74];
+in.userData(2).size   = 6;
+in.userData(2).zeroToAxis = true;
+in.userData(2).jg = dec2026(:,1);
+in.userData(2).jf = dec2026(:,2);
 %% ======================================================================
 
 p   = derivedParameters(in);
@@ -370,9 +523,11 @@ function plotMap(in, p, crv)
     plot(ax, crv.A(:,1),    crv.A(:,2),    'k-', 'LineWidth', lw);
 
     if ~isempty(in.dataFile), plotData(ax, in.dataFile); end
-    hUser = [];
+    hUser = gobjects(0);
     if isfield(in, 'userData') && ~isempty(in.userData)
-        hUser = plotUserData(ax, in, in.userData);
+        for k = 1:numel(in.userData)
+            hUser(k) = plotUserData(ax, in, in.userData(k));
+        end
     end
 
     xlabel(ax, 'Superficial Gas Velocity, \langle{\itj_g}\rangle [m/s]');
@@ -388,7 +543,7 @@ function plotMap(in, p, crv)
 
     if in.showLabels, regimeLabels(ax, in, crv); end
     if ~isempty(hUser)
-        legend(hUser, in.userData.name, 'Location', 'southeast', ...
+        legend(hUser, {in.userData.name}, 'Location', 'southeast', ...
                'FontName', 'Times New Roman', 'FontSize', 10);
     end
 end
